@@ -23,11 +23,6 @@ final class ImageSwipeUITests: XCTestCase {
 
         let mute = app.buttons["muteButton"]
         XCTAssertTrue(mute.waitForExistence(timeout: 30), "No video player appeared for a video asset")
-
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "video-card"
-        shot.lifetime = .keepAlways
-        add(shot)
     }
 
     func testSwipeThenDeleteRemovesPhotos() {
@@ -37,33 +32,23 @@ final class ImageSwipeUITests: XCTestCase {
         let discard = app.buttons["discardButton"]
         XCTAssertTrue(discard.waitForExistence(timeout: 30), "The swipe deck never appeared")
 
-        // Discard everything. Deletions are batched behind a 5 second undo window,
-        // so iOS asks for confirmation once, after the last swipe.
-        discard.tap()
-        Thread.sleep(forTimeInterval: 0.4)
-        XCTAssertTrue(
-            app.buttons["undoBannerButton"].waitForExistence(timeout: 4),
-            "The Undo banner did not appear after deleting"
-        )
-        let bannerShot = XCTAttachment(screenshot: app.screenshot())
-        bannerShot.name = "undo-banner"
-        bannerShot.lifetime = .keepAlways
-        add(bannerShot)
-
-        var steps = 1
+        // Discard everything. Each swipe deletes right away, so iOS shows its
+        // delete confirmation for each one — answer it as it appears.
+        var steps = 0
         while discard.exists && steps < 200 {
             discard.tap()
             steps += 1
-            Thread.sleep(forTimeInterval: 0.3)
+            _ = tapDeleteOnSystemAlert(timeout: 2)
+            Thread.sleep(forTimeInterval: 0.2)
         }
         XCTAssertGreaterThan(steps, 0, "Nothing was swiped")
 
-        XCTAssertTrue(tapDeleteOnSystemAlert(timeout: 25), "No delete confirmation appeared")
+        // In case the last confirmation is still pending.
+        _ = tapDeleteOnSystemAlert(timeout: 5)
 
         let restart = app.buttons["restartButton"].firstMatch
         XCTAssertTrue(restart.waitForExistence(timeout: 30), "The app never reached the summary screen")
 
-        // The library should now be empty — this proves the items were really deleted.
         restart.tap()
         XCTAssertTrue(
             app.staticTexts["Nothing to show"].waitForExistence(timeout: 30),
@@ -92,7 +77,7 @@ final class ImageSwipeUITests: XCTestCase {
                     }
                 }
             }
-            Thread.sleep(forTimeInterval: 0.4)
+            Thread.sleep(forTimeInterval: 0.2)
         }
         return false
     }

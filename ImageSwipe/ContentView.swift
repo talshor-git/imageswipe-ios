@@ -35,7 +35,6 @@ struct ContentView: View {
             }
         }
         .onAppear { model.start() }
-        .onDisappear { model.flushPendingDeletions() }
     }
 }
 
@@ -82,8 +81,6 @@ private struct DeckView: View {
 
             Spacer(minLength: 0)
 
-            undoBanner
-
             actionButtons
             Text("← discard   ·   keep →")
                 .font(.footnote.weight(.semibold))
@@ -91,36 +88,6 @@ private struct DeckView: View {
                 .padding(.bottom, 4)
         }
         .padding(.top, 6)
-        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: model.pendingCount)
-    }
-
-    @ViewBuilder
-    private var undoBanner: some View {
-        if model.pendingCount > 0 {
-            HStack(spacing: 12) {
-                Image(systemName: "trash.fill")
-                    .font(.system(size: 14, weight: .bold))
-                Text("\(model.pendingCount) deleted")
-                    .font(.system(size: 15, weight: .semibold))
-                Button {
-                    performUndo()
-                } label: {
-                    Text("UNDO")
-                        .font(.system(size: 15, weight: .heavy))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(Capsule().fill(Color.white.opacity(0.22)))
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("undoBannerButton")
-                .accessibilityLabel("Undo delete")
-            }
-            .foregroundColor(.white)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .background(Capsule().fill(Theme.ink.opacity(0.92)))
-            .transition(.move(edge: .bottom).combined(with: .opacity))
-        }
     }
 
     private var header: some View {
@@ -132,7 +99,7 @@ private struct DeckView: View {
                         LinearGradient(colors: [Theme.blue, Theme.purple],
                                        startPoint: .leading, endPoint: .trailing)
                     )
-                Text("\(model.libraryCount) items • \(model.keptCount) kept • \(model.deletedCount + model.pendingCount) deleted")
+                Text("\(model.libraryCount) items • \(model.keptCount) kept • \(model.deletedCount) deleted")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(Theme.muted)
             }
@@ -365,11 +332,7 @@ private struct DeckView: View {
     }
 
     private func performUndo() {
-        if model.pendingCount > 0 {
-            model.undoLastDelete()
-        } else {
-            model.undoLastKeep()
-        }
+        model.undo()
         offset = .zero
     }
 }

@@ -3,7 +3,7 @@
 A native iOS app that lets you clean up your photo library by swiping:
 
 - **Swipe right** → keep
-- **Swipe left** → delete (with a 5 second **Undo** window)
+- **Swipe left** → delete from your library, right away
 - **Photos and videos**: videos play right on the card (autoplay, looped, tap the
   speaker to unmute). The badge in the header filters **All / Photos / Videos**.
 
@@ -60,14 +60,14 @@ The app asks for photo access — tap **Allow Access to All Photos**. Swipe away
 
 ## How deletion works
 
-Swipe left and the item is queued for deletion — an **Undo** banner appears at the
-bottom of the screen. Five seconds later the queued items are deleted through the
-Photos framework (iOS shows its own confirmation), so you always get a short window
-to take a delete back. Deleted items stay in the Photos app's **"Recently Deleted"**
-album for 30 days, so a mistake is always recoverable.
+Swipe left and the item is deleted from your library right away. iOS shows its own
+confirmation ("Allow "ImageSwipe" to delete N photos?") — that is Apple's privacy
+guard for photo deletion. Every app gets it and it cannot be turned off.
 
-Tap **Undo** in the banner to bring the last deleted item back, or the ↺ button to
-step back to the last item you kept.
+Deleted items stay in the Photos app's **"Recently Deleted"** album for 30 days, so
+a mistake is always recoverable from there.
+
+Tap the ↺ button to step back to the last item you kept.
 
 ## Verified
 
