@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import AVFoundation
 
 // MARK: - Palette
 
@@ -100,15 +101,26 @@ private struct DeckView: View {
                         LinearGradient(colors: [Theme.blue, Theme.purple],
                                        startPoint: .leading, endPoint: .trailing)
                     )
-                Text("\(model.total) photos • \(model.keptCount) kept • \(model.discardedCount) discard")
+                Text("\(model.total) items • \(model.keptCount) kept • \(model.discardedCount) discard")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(Theme.muted)
             }
             Spacer()
-            ZStack {
-                Circle().fill(Theme.green.opacity(0.15)).frame(width: 38, height: 38)
-                Image(systemName: "photo.fill").foregroundColor(Theme.green)
+            Menu {
+                ForEach(SwipeModel.MediaFilter.allCases) { option in
+                    Button {
+                        model.setFilter(option)
+                    } label: {
+                        Label(option.label, systemImage: option.icon)
+                    }
+                }
+            } label: {
+                ZStack {
+                    Circle().fill(Theme.green.opacity(0.15)).frame(width: 38, height: 38)
+                    Image(systemName: model.filter.icon).foregroundColor(Theme.green)
+                }
             }
+            .accessibilityIdentifier("filterMenu")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
@@ -154,15 +166,7 @@ private struct DeckView: View {
                 .fill(Theme.surface)
                 .shadow(color: .black.opacity(0.18), radius: 18, y: 10)
 
-            if let image = model.currentImage {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxHeight: 460)
-                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            } else {
-                ProgressView().tint(Theme.blue).frame(height: 300)
-            }
+            media
 
             // direction tint
             RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -180,6 +184,12 @@ private struct DeckView: View {
                 .opacity(offset.width < -20 ? min(Double(-offset.width / 90), 1) : 0)
         }
         .frame(maxWidth: 460)
+        .overlay(alignment: .topLeading) {
+            if model.isCurrentVideo { durationChip.padding(16) }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if model.isCurrentVideo { muteButton.padding(16) }
+        }
         .offset(x: offset.width, y: offset.height * 0.25)
         .rotationEffect(.degrees(Double(offset.width / 22)))
         .scaleEffect(abs(offset.width) > 100 ? 0.96 : 1)
@@ -217,6 +227,58 @@ private struct DeckView: View {
                     .stroke(color, lineWidth: 4)
             )
             .rotationEffect(.degrees(text == "KEEP" ? -14 : 14))
+    }
+
+    @ViewBuilder
+    private var media: some View {
+        if let player = model.currentVideo {
+            PlayerView(player: player)
+                .frame(height: 460)
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        } else if let image = model.currentImage {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFit()
+                .frame(maxHeight: 460)
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        } else {
+            ProgressView().tint(Theme.blue).frame(height: 300)
+        }
+    }
+
+    private var durationChip: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "video.fill").font(.system(size: 12, weight: .bold))
+            if let duration = model.currentDuration {
+                Text(timeString(duration))
+            }
+        }
+        .font(.system(size: 13, weight: .bold))
+        .foregroundColor(.white)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Capsule().fill(Color.black.opacity(0.55)))
+        .allowsHitTesting(false)
+    }
+
+    private var muteButton: some View {
+        Button {
+            model.toggleMute()
+        } label: {
+            Image(systemName: model.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundColor(.white)
+                .frame(width: 42, height: 42)
+                .background(Circle().fill(Color.black.opacity(0.55)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("muteButton")
+        .accessibilityLabel(model.isMuted ? "Unmute" : "Mute")
+    }
+
+    private func timeString(_ seconds: TimeInterval) -> String {
+        let total = Int(seconds.rounded())
+        return String(format: "%d:%02d", total / 60, total % 60)
     }
 
     private var actionButtons: some View {
@@ -387,8 +449,8 @@ private struct DoneView: View {
                 .font(.system(size: 28, weight: .heavy, design: .rounded))
 
             Text(model.deletedCount > 0
-                 ? "Deleted \(model.deletedCount) photo\(model.deletedCount == 1 ? "" : "s"). Kept \(model.keptCount)."
-                 : "Kept \(model.keptCount) photo\(model.keptCount == 1 ? "" : "s").")
+                 ? "Deleted \(model.deletedCount) item\(model.deletedCount == 1 ? "" : "s"). Kept \(model.keptCount)."
+                 : "Kept \(model.keptCount) item\(model.keptCount == 1 ? "" : "s").")
                 .foregroundColor(Theme.muted)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 28)
@@ -434,9 +496,9 @@ private struct NoPhotosView: View {
             Image(systemName: "photo.badge.plus")
                 .font(.system(size: 40))
                 .foregroundColor(.orange)
-            Text("No photos found")
+            Text("Nothing to show")
                 .font(.system(size: 20, weight: .bold, design: .rounded))
-            Text("Your library is empty.")
+            Text("There's nothing here to review.")
                 .foregroundColor(Theme.muted)
         }
     }
@@ -485,5 +547,38 @@ private struct FilledButton: ButtonStyle {
             )
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+// MARK: - Video player
+
+/// A lightweight AVPlayer view (no controls) that fills its frame and letterboxes the video.
+private struct PlayerView: UIViewRepresentable {
+    let player: AVPlayer
+
+    func makeUIView(context: Context) -> PlayerUIView {
+        let view = PlayerUIView()
+        view.playerLayer.player = player
+        return view
+    }
+
+    func updateUIView(_ uiView: PlayerUIView, context: Context) {
+        uiView.playerLayer.player = player
+    }
+}
+
+private final class PlayerUIView: UIView {
+    override class var layerClass: AnyClass { AVPlayerLayer.self }
+
+    var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .black
+        playerLayer.videoGravity = .resizeAspect
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
     }
 }

@@ -44,9 +44,32 @@ final class ImageSwipeUITests: XCTestCase {
         // The library should now be empty — this proves the photos were really deleted.
         restart.tap()
         XCTAssertTrue(
-            app.staticTexts["No photos found"].waitForExistence(timeout: 30),
+            app.staticTexts["Nothing to show"].waitForExistence(timeout: 30),
             "The photo library was not actually emptied"
         )
+    }
+
+    /// Runs first (name order) so the video is still in the library before the
+    /// destructive delete test below empties it.
+    func testAVideoPlayback() {
+        let app = XCUIApplication()
+        app.launch()
+
+        let filter = app.buttons["filterMenu"]
+        XCTAssertTrue(filter.waitForExistence(timeout: 30), "The deck never appeared")
+        filter.tap()
+
+        let videosOnly = app.buttons["Videos only"]
+        XCTAssertTrue(videosOnly.waitForExistence(timeout: 10), "No “Videos only” option")
+        videosOnly.tap()
+
+        let mute = app.buttons["muteButton"]
+        XCTAssertTrue(mute.waitForExistence(timeout: 30), "No video player appeared for a video asset")
+
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "video-card"
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     private func tapDeleteOnSystemAlert(timeout: TimeInterval) -> Bool {
