@@ -3,23 +3,20 @@ import Photos
 import UIKit
 import AVFoundation
 
-/// The whole state + logic of the swipe session.
-/// Nothing is deleted until the user confirms on the summary screen,
-/// which makes every decision undoable and keeps the system prompt to a single one.
+/// The swipe session.
+///
+/// Swiping left queues the item for deletion and shows an **Undo** banner.
+/// The actual deletion happens 5 seconds later (or as soon as you swipe again
+/// and let it settle), so you always get a short window to take it back.
+/// Deleted items stay in the Photos app's "Recently Deleted" album for 30 days.
 final class SwipeModel: ObservableObject {
 
     enum Phase {
         case loading
         case deck
         case summary
-        case done
         case denied
         case empty
-    }
-
-    enum Decision {
-        case kept
-        case discarded
     }
 
     enum MediaFilter: String, CaseIterable, Identifiable {
@@ -55,19 +52,20 @@ final class SwipeModel: ObservableObject {
 
     @Published var isMuted = true
     @Published var keptCount = 0
-    @Published var discardedCount = 0
+    @Published var deletedCount = 0
+    @Published var pendingCount = 0
+    @Published var libraryCount = 0
     @Published var total = 0
     @Published var processed = 0
-    @Published var isDeleting = false
-    @Published var deletedCount = 0
+    @Published var toast: String?
     @Published var errorMessage: String?
 
     private let manager = PHImageManager.default()
 
-    // Assets not shown yet. The last element is the next one.
     private var upcoming: [PHAsset] = []
-    // Everything the user has decided on, in order.
-    private var history: [(asset: PHAsset, decision: Decision)] = []
+    private var undoStack: [PHAsset] = []
+    private var pendingDeletions: [PHAsset] = []
+    private var pendingTimer: DispatchWorkItem?
 
     private var currentAsset: PHAsset?
     private var currentPlayer: AVPlayer?
@@ -77,8 +75,11 @@ final class SwipeModel: ObservableObject {
     private var currentRequest: PHImageRequestID?
     private var started = false
     private var didConfigureAudio = false
+    private var toastWorkItem: DispatchWorkItem?
 
-    var canUndo: Bool { !history.isEmpty }
+    /// Undo is available while a deletion is still inside its 5 second window,
+    /// or while there is a kept item to step back to.
+    var canUndo: Bool { pendingCount > 0 || !undoStack.isEmpty }
 
     // MARK: - Lifecycle
 
@@ -121,6 +122,7 @@ final class SwipeModel: ObservableObject {
 
         upcoming = assets.shuffled()
         total = upcoming.count
+        libraryCount = upcoming.count
 
         guard !upcoming.isEmpty else {
             phase = .empty
@@ -268,40 +270,83 @@ final class SwipeModel: ObservableObject {
 
     // MARK: - Decisions
 
+    /// Keep the current item and move on.
     func keep() {
         guard phase == .deck, let asset = currentAsset else { return }
-        history.append((asset, .kept))
+        undoStack.append(asset)
         keptCount += 1
         Haptics.tap()
         advance()
     }
 
+    /// Queue the current item for deletion and start the 5 second undo window.
     func discard() {
         guard phase == .deck, let asset = currentAsset else { return }
-        history.append((asset, .discarded))
-        discardedCount += 1
+        undoStack.removeAll()
+        pendingDeletions.append(asset)
+        pendingCount = pendingDeletions.count
         Haptics.tap()
         advance()
+        scheduleFlush()
     }
 
-    func undo() {
-        guard let last = history.popLast() else { return }
+    private func scheduleFlush() {
+        pendingTimer?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.flushPendingDeletions() }
+        pendingTimer = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5, execute: work)
+    }
 
+    /// Restore the most recently discarded item (within the undo window).
+    func undoLastDelete() {
+        guard let asset = pendingDeletions.popLast() else { return }
+        pendingCount = pendingDeletions.count
+        pendingTimer?.cancel()
+        restore(asset)
+        if pendingCount > 0 { scheduleFlush() }
+    }
+
+    /// Undo the last kept item (step back).
+    func undoLastKeep() {
+        guard let asset = undoStack.popLast() else { return }
+        keptCount = max(0, keptCount - 1)
+        restore(asset)
+    }
+
+    private func restore(_ asset: PHAsset) {
         if let current = currentAsset {
             upcoming.append(current)
         }
-        upcoming.append(last.asset)
-
-        switch last.decision {
-        case .kept: keptCount = max(0, keptCount - 1)
-        case .discarded: discardedCount = max(0, discardedCount - 1)
-        }
-
+        upcoming.append(asset)
         currentAsset = nil
         preloadedAsset = nil
         preloadedImage = nil
         phase = .deck
         advance()
+    }
+
+    /// Permanently delete everything currently in the undo window.
+    func flushPendingDeletions() {
+        pendingTimer?.cancel()
+        pendingTimer = nil
+        let assets = pendingDeletions
+        pendingDeletions = []
+        pendingCount = 0
+        guard !assets.isEmpty else { return }
+
+        PHPhotoLibrary.shared().performChanges({
+            PHAssetChangeRequest.deleteAssets(assets as NSArray)
+        }) { [weak self] success, error in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if success {
+                    self.deletedCount += assets.count
+                    self.libraryCount = max(0, self.libraryCount - assets.count)
+                } else {
+                    self.showToast(error?.localizedDescription ?? "Couldn’t delete those items.")
+                }
+            }
+        }
     }
 
     func toggleMute() {
@@ -315,51 +360,30 @@ final class SwipeModel: ObservableObject {
         restart()
     }
 
+    private func showToast(_ text: String) {
+        toast = text
+        toastWorkItem?.cancel()
+        let item = DispatchWorkItem { [weak self] in self?.toast = nil }
+        toastWorkItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5, execute: item)
+    }
+
     // MARK: - Finish
 
-    /// Permanently deletes every photo/video the user discarded, in one batch.
-    func deleteDiscarded() {
-        let assets = history.filter { $0.decision == .discarded }.map { $0.asset }
-        guard !assets.isEmpty else {
-            phase = .done
-            return
-        }
-
-        isDeleting = true
-        PHPhotoLibrary.shared().performChanges({
-            PHAssetChangeRequest.deleteAssets(assets as NSArray)
-        }) { [weak self] success, error in
-            DispatchQueue.main.async {
-                guard let self else { return }
-                self.isDeleting = false
-                if success {
-                    self.deletedCount = assets.count
-                    self.phase = .done
-                } else {
-                    self.errorMessage = error?.localizedDescription ?? "Could not delete the items."
-                }
-            }
-        }
-    }
-
-    /// Leave everything as it is.
-    func cancelDeletion() {
-        deletedCount = 0
-        phase = .done
-    }
-
     func restart() {
+        flushPendingDeletions()
         teardownCurrent()
         upcoming = []
-        history = []
+        undoStack = []
         currentAsset = nil
         preloadedAsset = nil
         preloadedImage = nil
         currentImage = nil
         currentDate = nil
         keptCount = 0
-        discardedCount = 0
         deletedCount = 0
+        pendingCount = 0
+        libraryCount = 0
         processed = 0
         total = 0
         errorMessage = nil

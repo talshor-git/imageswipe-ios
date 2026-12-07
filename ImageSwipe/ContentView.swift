@@ -32,11 +32,10 @@ struct ContentView: View {
                 DeckView(model: model)
             case .summary:
                 SummaryView(model: model)
-            case .done:
-                DoneView(model: model)
             }
         }
         .onAppear { model.start() }
+        .onDisappear { model.flushPendingDeletions() }
     }
 }
 
@@ -83,6 +82,8 @@ private struct DeckView: View {
 
             Spacer(minLength: 0)
 
+            undoBanner
+
             actionButtons
             Text("← discard   ·   keep →")
                 .font(.footnote.weight(.semibold))
@@ -90,6 +91,36 @@ private struct DeckView: View {
                 .padding(.bottom, 4)
         }
         .padding(.top, 6)
+        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: model.pendingCount)
+    }
+
+    @ViewBuilder
+    private var undoBanner: some View {
+        if model.pendingCount > 0 {
+            HStack(spacing: 12) {
+                Image(systemName: "trash.fill")
+                    .font(.system(size: 14, weight: .bold))
+                Text("\(model.pendingCount) deleted")
+                    .font(.system(size: 15, weight: .semibold))
+                Button {
+                    performUndo()
+                } label: {
+                    Text("UNDO")
+                        .font(.system(size: 15, weight: .heavy))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(Color.white.opacity(0.22)))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("undoBannerButton")
+                .accessibilityLabel("Undo delete")
+            }
+            .foregroundColor(.white)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(Capsule().fill(Theme.ink.opacity(0.92)))
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
     }
 
     private var header: some View {
@@ -101,7 +132,7 @@ private struct DeckView: View {
                         LinearGradient(colors: [Theme.blue, Theme.purple],
                                        startPoint: .leading, endPoint: .trailing)
                     )
-                Text("\(model.total) items • \(model.keptCount) kept • \(model.discardedCount) discard")
+                Text("\(model.libraryCount) items • \(model.keptCount) kept • \(model.deletedCount + model.pendingCount) deleted")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(Theme.muted)
             }
@@ -204,9 +235,9 @@ private struct DeckView: View {
                     guard !isCommitting else { return }
                     let dx = value.translation.width
                     if dx > 100 {
-                        commit(.kept)
+                        commit(.keep)
                     } else if dx < -100 {
-                        commit(.discarded)
+                        commit(.discard)
                     } else {
                         withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
                             offset = .zero
@@ -284,17 +315,16 @@ private struct DeckView: View {
     private var actionButtons: some View {
         HStack(spacing: 26) {
             circleButton(id: "discardButton", label: "Discard", icon: "xmark", color: Theme.red, size: 66) {
-                commit(.discarded)
+                commit(.discard)
             }
             circleButton(id: "undoButton", label: "Undo", icon: "arrow.uturn.backward", color: Theme.muted, size: 50) {
-                model.undo()
-                offset = .zero
+                performUndo()
             }
             .disabled(!model.canUndo)
             .opacity(model.canUndo ? 1 : 0.35)
 
             circleButton(id: "keepButton", label: "Keep", icon: "checkmark", color: Theme.green, size: 66) {
-                commit(.kept)
+                commit(.keep)
             }
         }
     }
@@ -315,21 +345,32 @@ private struct DeckView: View {
         .accessibilityLabel(label)
     }
 
-    private func commit(_ decision: SwipeModel.Decision) {
+    private enum SwipeDirection { case keep, discard }
+
+    private func commit(_ direction: SwipeDirection) {
         guard !isCommitting else { return }
         isCommitting = true
-        let target: CGFloat = decision == .kept ? 640 : -640
+        let target: CGFloat = direction == .keep ? 640 : -640
         withAnimation(.easeOut(duration: 0.22)) {
             offset = CGSize(width: target, height: offset.height)
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
-            switch decision {
-            case .kept: model.keep()
-            case .discarded: model.discard()
+            switch direction {
+            case .keep: model.keep()
+            case .discard: model.discard()
             }
             offset = .zero
             isCommitting = false
         }
+    }
+
+    private func performUndo() {
+        if model.pendingCount > 0 {
+            model.undoLastDelete()
+        } else {
+            model.undoLastKeep()
+        }
+        offset = .zero
     }
 }
 
@@ -339,19 +380,26 @@ private struct SummaryView: View {
     @ObservedObject var model: SwipeModel
 
     var body: some View {
-        VStack(spacing: 22) {
+        VStack(spacing: 20) {
             Spacer()
 
-            VStack(spacing: 12) {
+            ZStack {
+                Circle().fill(Theme.green.opacity(0.15)).frame(width: 96, height: 96)
+                Image(systemName: "checkmark")
+                    .font(.system(size: 42, weight: .bold))
+                    .foregroundColor(Theme.green)
+            }
+
+            VStack(spacing: 10) {
                 Text("All done")
                     .font(.system(size: 30, weight: .heavy, design: .rounded))
-                Text("You reviewed \(model.total) photos.")
+                Text("You went through \(model.total) item\(model.total == 1 ? "" : "s").")
                     .foregroundColor(Theme.muted)
             }
 
             HStack(spacing: 12) {
                 score("\(model.keptCount)", "kept", Theme.green)
-                score("\(model.discardedCount)", "to delete", Theme.red)
+                score("\(model.deletedCount)", "deleted", Theme.red)
             }
             .padding(.horizontal, 20)
 
@@ -363,45 +411,22 @@ private struct SummaryView: View {
                     .padding(.horizontal, 24)
             }
 
-            VStack(spacing: 12) {
-                if model.discardedCount > 0 {
-                    Button {
-                        model.deleteDiscarded()
-                    } label: {
-                        label("Delete \(model.discardedCount) photos", systemImage: "trash.fill")
-                    }
-                    .buttonStyle(FilledButton(color: Theme.red))
-                    .disabled(model.isDeleting)
-                    .accessibilityIdentifier("deleteButton")
-                }
-
-                Button {
-                    model.cancelDeletion()
-                } label: {
-                    label("Keep everything", systemImage: "hand.thumbsup.fill")
-                }
-                .buttonStyle(FilledButton(color: Theme.blue))
+            Button {
+                model.restart()
+            } label: {
+                label("Swipe again", systemImage: "arrow.clockwise")
             }
+            .buttonStyle(FilledButton(color: Theme.blue))
             .padding(.horizontal, 20)
+            .accessibilityIdentifier("restartButton")
 
-            Text("Photos you delete stay in the Photos app’s “Recently Deleted” album for 30 days.")
+            Text("Deleted items stay in the Photos app’s “Recently Deleted” album for 30 days.")
                 .font(.footnote)
                 .foregroundColor(Theme.muted)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 28)
 
             Spacer()
-        }
-        .overlay {
-            if model.isDeleting {
-                ZStack {
-                    Color.black.opacity(0.45).ignoresSafeArea()
-                    VStack(spacing: 12) {
-                        ProgressView().tint(.white)
-                        Text("Deleting…").foregroundColor(.white).fontWeight(.semibold)
-                    }
-                }
-            }
         }
     }
 
@@ -427,53 +452,6 @@ private struct SummaryView: View {
         .font(.system(size: 16, weight: .bold))
         .frame(maxWidth: .infinity)
         .padding(.vertical, 15)
-    }
-}
-
-// MARK: - Done
-
-private struct DoneView: View {
-    @ObservedObject var model: SwipeModel
-
-    var body: some View {
-        VStack(spacing: 18) {
-            Spacer()
-            ZStack {
-                Circle().fill(Theme.green.opacity(0.15)).frame(width: 96, height: 96)
-                Image(systemName: "checkmark")
-                    .font(.system(size: 42, weight: .bold))
-                    .foregroundColor(Theme.green)
-            }
-
-            Text(model.deletedCount > 0 ? "Library cleaned" : "Nothing deleted")
-                .font(.system(size: 28, weight: .heavy, design: .rounded))
-
-            Text(model.deletedCount > 0
-                 ? "Deleted \(model.deletedCount) item\(model.deletedCount == 1 ? "" : "s"). Kept \(model.keptCount)."
-                 : "Kept \(model.keptCount) item\(model.keptCount == 1 ? "" : "s").")
-                .foregroundColor(Theme.muted)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 28)
-
-            Button {
-                model.restart()
-            } label: {
-                label("Swipe again")
-            }
-            .buttonStyle(FilledButton(color: Theme.blue))
-            .padding(.horizontal, 20)
-            .padding(.top, 6)
-            .accessibilityIdentifier("restartButton")
-
-            Spacer()
-        }
-    }
-
-    private func label(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 16, weight: .bold))
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 15)
     }
 }
 
