@@ -4,8 +4,10 @@ A native iOS app that lets you clean up your photo library by swiping:
 
 - **Swipe right** → keep
 - **Swipe left** → discard
-- At the end, one button **really deletes** the discarded photos from your library,
+- At the end, one button **really deletes** the discarded items from your library,
   using the standard iOS Photos permission.
+- **Photos and videos**: videos play right on the card (autoplay, looped, tap the
+  speaker to unmute). The badge in the header filters **All / Photos / Videos**.
 
 This is the "real app" version — unlike a website, it can actually delete photos
 from your library, because it uses the Photos framework with your permission.
