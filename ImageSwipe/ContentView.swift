@@ -221,23 +221,23 @@ private struct DeckView: View {
 
     private var actionButtons: some View {
         HStack(spacing: 26) {
-            circleButton(icon: "xmark", color: Theme.red, size: 66) {
+            circleButton(id: "discardButton", label: "Discard", icon: "xmark", color: Theme.red, size: 66) {
                 commit(.discarded)
             }
-            circleButton(icon: "arrow.uturn.backward", color: Theme.muted, size: 50) {
+            circleButton(id: "undoButton", label: "Undo", icon: "arrow.uturn.backward", color: Theme.muted, size: 50) {
                 model.undo()
                 offset = .zero
             }
             .disabled(!model.canUndo)
             .opacity(model.canUndo ? 1 : 0.35)
 
-            circleButton(icon: "checkmark", color: Theme.green, size: 66) {
+            circleButton(id: "keepButton", label: "Keep", icon: "checkmark", color: Theme.green, size: 66) {
                 commit(.kept)
             }
         }
     }
 
-    private func circleButton(icon: String, color: Color, size: CGFloat, action: @escaping () -> Void) -> some View {
+    private func circleButton(id: String, label: String, icon: String, color: Color, size: CGFloat, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: size * 0.42, weight: .bold))
@@ -249,6 +249,8 @@ private struct DeckView: View {
                 )
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
+        .accessibilityLabel(label)
     }
 
     private func commit(_ decision: SwipeModel.Decision) {
@@ -308,6 +310,7 @@ private struct SummaryView: View {
                     }
                     .buttonStyle(FilledButton(color: Theme.red))
                     .disabled(model.isDeleting)
+                    .accessibilityIdentifier("deleteButton")
                 }
 
                 Button {
@@ -398,6 +401,7 @@ private struct DoneView: View {
             .buttonStyle(FilledButton(color: Theme.blue))
             .padding(.horizontal, 20)
             .padding(.top, 6)
+            .accessibilityIdentifier("restartButton")
 
             Spacer()
         }

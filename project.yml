@@ -33,3 +33,30 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_USER_SCRIPT_SANDBOXING: YES
         SUPPORTS_MACCATALYST: NO
+
+  ImageSwipeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: ImageSwipeUITests
+    dependencies:
+      - target: ImageSwipe
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.talshor.imageswipe.uitests
+        TEST_TARGET_NAME: ImageSwipe
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  ImageSwipe:
+    build:
+      targets:
+        ImageSwipe: all
+        ImageSwipeUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - ImageSwipeUITests

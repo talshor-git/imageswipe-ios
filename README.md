@@ -62,8 +62,22 @@ The app asks for photo access — tap **Allow Access to All Photos**. Swipe away
 
 Nothing is deleted while you swipe. Every decision is undoable. When you finish,
 the app asks iOS to delete the discarded photos in one batch — iOS shows its own
-confirmation, then removes them. Deleted photos stay in the Photos app's
-**"Recently Deleted"** album for 30 days, so a mistake is recoverable.
+confirmation ("Allow "ImageSwipe" to delete N photos?"), then removes them.
+Deleted photos stay in the Photos app's **"Recently Deleted"** album for 30 days,
+so a mistake is recoverable.
+
+## Verified
+
+The swipe → delete → empty-library flow is covered by a UI test that runs on a
+simulator and passes:
+
+```
+xcodebuild test -project ImageSwipe.xcodeproj -scheme ImageSwipe \
+  -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
+The test swipes through the whole deck, taps Delete, confirms the iOS dialog,
+and asserts the library is really empty afterwards.
 
 ---
 
@@ -73,6 +87,7 @@ confirmation, then removes them. Deleted photos stay in the Photos app's
 - `ImageSwipe/ContentView.swift` — the swipe UI
 - `ImageSwipe/SwipeModel.swift` — photo loading, decisions, deletion
 - `ImageSwipe/Info.plist` — the permission descriptions iOS requires
+- `ImageSwipeUITests/ImageSwipeUITests.swift` — end-to-end UI test
 - `project.yml` — the XcodeGen spec (regenerate with `xcodegen generate`)
 
 ## Requirements

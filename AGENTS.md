@@ -13,6 +13,7 @@ Uses the Photos framework: real permission prompt, real batch deletion.
 ## Commands
 - Regenerate the project: `xcodegen generate`
 - Build (no signing): `xcodebuild -project ImageSwipe.xcodeproj -scheme ImageSwipe -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build`
+- Run the UI test: `xcodebuild test -project ImageSwipe.xcodeproj -scheme ImageSwipe -destination 'platform=iOS Simulator,name=iPhone 17'`
 
 ## Conventions
 - iOS 17+, Swift 5 language mode.

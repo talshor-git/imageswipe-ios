@@ -7,15 +7,28 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1E8CC7CF118E71FB054ACA2F /* ImageSwipeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F0B587DFA0F74DEF3EA8ED1 /* ImageSwipeUITests.swift */; };
 		2697CD8AB5DC82CA2D55419E /* SwipeModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4FC8A8EB1C6B574E82C9F9A /* SwipeModel.swift */; };
 		364B5C1158392F7F07E094F5 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDF538F3633BFCBC70CD5667 /* ContentView.swift */; };
 		527AE91A455E7A42ABAC9BDF /* ImageSwipeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C6B9EB25A1559064DB6973 /* ImageSwipeApp.swift */; };
 		7AA476B6F2F5991CB94D8E9F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9CB0818EF4231F7F09C5F8CD /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		54F7E38AACA0EC02D4A285BC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C6E9A0ECD37AB8BEB41DFF6A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A0499B75795CC31A473C10C0;
+			remoteInfo = ImageSwipe;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		0F0B587DFA0F74DEF3EA8ED1 /* ImageSwipeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageSwipeUITests.swift; sourceTree = "<group>"; };
 		781F63A0281AA9A1A8B98956 /* ImageSwipe.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ImageSwipe.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9CB0818EF4231F7F09C5F8CD /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A83F8C7C18D393851E90E438 /* ImageSwipeUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ImageSwipeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BDF538F3633BFCBC70CD5667 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		D377E4DF2275519C2F2FEA93 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		D7C6B9EB25A1559064DB6973 /* ImageSwipeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageSwipeApp.swift; sourceTree = "<group>"; };
@@ -39,6 +52,7 @@
 			isa = PBXGroup;
 			children = (
 				781F63A0281AA9A1A8B98956 /* ImageSwipe.app */,
+				A83F8C7C18D393851E90E438 /* ImageSwipeUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -47,13 +61,40 @@
 			isa = PBXGroup;
 			children = (
 				07A8B79B77FC97A3EFA2C340 /* ImageSwipe */,
+				AD0CD4F94EFD2E1DD4DFDD0E /* ImageSwipeUITests */,
 				43313374C0F677B0B5C5932D /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		AD0CD4F94EFD2E1DD4DFDD0E /* ImageSwipeUITests */ = {
+			isa = PBXGroup;
+			children = (
+				0F0B587DFA0F74DEF3EA8ED1 /* ImageSwipeUITests.swift */,
+			);
+			path = ImageSwipeUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		7A26F939B94066BAA616FE3C /* ImageSwipeUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 252A767FA4C1A7B05985AC0F /* Build configuration list for PBXNativeTarget "ImageSwipeUITests" */;
+			buildPhases = (
+				4DB436B19B9C9D175F95F0FA /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				8B4EE6C0FE1094FF13A63893 /* PBXTargetDependency */,
+			);
+			name = ImageSwipeUITests;
+			packageProductDependencies = (
+			);
+			productName = ImageSwipeUITests;
+			productReference = A83F8C7C18D393851E90E438 /* ImageSwipeUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		A0499B75795CC31A473C10C0 /* ImageSwipe */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = DA8198CBA8DDD67102A42A2A /* Build configuration list for PBXNativeTarget "ImageSwipe" */;
@@ -81,6 +122,11 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					7A26F939B94066BAA616FE3C = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+						TestTargetID = A0499B75795CC31A473C10C0;
+					};
 					A0499B75795CC31A473C10C0 = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
@@ -102,6 +148,7 @@
 			projectRoot = "";
 			targets = (
 				A0499B75795CC31A473C10C0 /* ImageSwipe */,
+				7A26F939B94066BAA616FE3C /* ImageSwipeUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -118,6 +165,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		4DB436B19B9C9D175F95F0FA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1E8CC7CF118E71FB054ACA2F /* ImageSwipeUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		5C53C59C8C3881F7370C0934 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -129,6 +184,14 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		8B4EE6C0FE1094FF13A63893 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A0499B75795CC31A473C10C0 /* ImageSwipe */;
+			targetProxy = 54F7E38AACA0EC02D4A285BC /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		00B32809259C0C4529388A74 /* Release */ = {
@@ -188,6 +251,42 @@
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		2E285C530CF7D484909F7921 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.talshor.imageswipe.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = ImageSwipe;
+			};
+			name = Debug;
+		};
+		96AAF09C35D7A43BF6789C5E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.talshor.imageswipe.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = ImageSwipe;
 			};
 			name = Release;
 		};
@@ -305,6 +404,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		252A767FA4C1A7B05985AC0F /* Build configuration list for PBXNativeTarget "ImageSwipeUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2E285C530CF7D484909F7921 /* Debug */,
+				96AAF09C35D7A43BF6789C5E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		B1D6245E58920E1C237F8122 /* Build configuration list for PBXProject "ImageSwipe" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
